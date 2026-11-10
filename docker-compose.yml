@@ -1,5 +1,8 @@
-# Lancement de la base seule (développement / tests).
+# Lancement de la base seule (développement et tests de l'API hors Docker).
 # Pour l'application complète, utiliser le docker-compose.yml du dépôt de l'API.
+#
+# Les mots de passe viennent du fichier .env (voir .env.example) : il n'y a
+# volontairement aucune valeur par défaut.
 services:
   db:
     build: .
@@ -7,11 +10,15 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-videotheque}
       POSTGRES_USER: ${POSTGRES_USER:-videotheque}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-videotheque}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copiez .env.example en .env et choisissez les mots de passe}
+      API_DB_PASSWORD: ${API_DB_PASSWORD:?Copiez .env.example en .env et choisissez les mots de passe}
+      DONNEES_DEMO: ${DONNEES_DEMO:-1}
     ports:
-      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:5432:5432"      # accessible depuis l'hôte uniquement
     volumes:
       - db_data:/var/lib/postgresql/data
+    security_opt:
+      - no-new-privileges:true
 
 volumes:
   db_data:
