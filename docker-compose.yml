@@ -1,0 +1,17 @@
+# Lancement de la base seule (développement / tests).
+# Pour l'application complète, utiliser le docker-compose.yml du dépôt de l'API.
+services:
+  db:
+    build: .
+    image: rt0705-videotheque-db
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-videotheque}
+      POSTGRES_USER: ${POSTGRES_USER:-videotheque}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-videotheque}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+
+volumes:
+  db_data:
