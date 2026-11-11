@@ -3,10 +3,10 @@
 -- Membres fictifs, auteurs des avis de démonstration. Personne ne peut se
 -- connecter avec ces comptes : ils sont désactivés et « ! » n'est l'empreinte
 -- d'aucun mot de passe. Le domaine .invalid est réservé (RFC 2606).
-INSERT INTO utilisateurs (nom, email, mot_de_passe, actif) VALUES
-    ('Camille', 'camille@demo.invalid', '!', FALSE),
-    ('Karim',   'karim@demo.invalid',   '!', FALSE),
-    ('Léa',     'lea@demo.invalid',     '!', FALSE);
+INSERT INTO utilisateurs (nom, email, mot_de_passe, actif, date_creation, derniere_connexion) VALUES
+    ('Camille', 'camille@demo.invalid', '!', FALSE, now() - INTERVAL '90 days', now() - INTERVAL '3 days'),
+    ('Karim',   'karim@demo.invalid',   '!', FALSE, now() - INTERVAL '75 days', now() - INTERVAL '1 day'),
+    ('Léa',     'lea@demo.invalid',     '!', FALSE, now() - INTERVAL '60 days', now() - INTERVAL '2 days');
 
 INSERT INTO genres (nom) VALUES
     ('Action'), ('Animation'), ('Aventure'), ('Comédie'), ('Drame'),
