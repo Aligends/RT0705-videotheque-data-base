@@ -5,39 +5,68 @@ Le sujet évoque un « stockage JSON » ; l'ambiguïté est levée ainsi :
 **les données sont stockées dans une base PostgreSQL** et **tous les échanges
 entre services se font en JSON** (c'est l'API REST qui traduit).
 
-Seule l'API REST (dépôt `RT0705-videotheque-api`) se connecte à cette base.
+Seule l'API REST (dépôt `RT0705-videotheque-api`) se connecte à cette base,
+avec un compte à droits restreints.
 
 ## Contenu
 
 | Fichier | Rôle |
 |---|---|
-| `Dockerfile` | Image `postgres:16-alpine` embarquant les scripts d'initialisation |
-| `init/01_schema.sql` | Création des tables, contraintes et index |
-| `init/02_donnees.sql` | Jeu de données de démonstration |
-| `docker-compose.yml` | Lancement de la base seule |
+| `Dockerfile` | image `postgres:16-alpine` embarquant les scripts d'initialisation |
+| `init/01_schema.sql` | tables, contraintes, index |
+| `init/02_roles.sh` | compte `videotheque_api` à droits restreints, utilisé par l'API |
+| `init/03_demo.sh` | charge les données de démonstration si `DONNEES_DEMO=1` |
+| `demo/donnees_demo.sql` | 12 films, des avis, des prêts ; aucun compte utilisable |
+| `docker-compose.yml` | lancement de la base seule |
 
 ## Modèle de données
 
 ```
-utilisateurs (id, nom, email, mot_de_passe, date_creation)
-genres       (id, nom)
-films        (id, titre, titre_original, annee, realisateur, duree_min, synopsis,
-              support, format, emplacement, note, vu, affiche_url,
-              ajoute_par -> utilisateurs.id, date_ajout)
-film_genres  (film_id -> films.id, genre_id -> genres.id)      association n-n
-prets        (id, film_id -> films.id, emprunteur, date_pret,
-              date_retour_prevue, date_retour, commentaire)
+utilisateurs         (id, nom, email, mot_de_passe, role, actif, version_jeton,
+                      derniere_connexion, date_creation)
+tentatives_connexion (id, email, date_tentative)
+genres               (id, nom)
+films                (id, titre, titre_original, annee, realisateur, duree_min,
+                      synopsis, support, format, emplacement, affiche_url,
+                      ajoute_par -> utilisateurs.id, date_ajout)
+film_genres          (film_id -> films.id, genre_id -> genres.id)       association n-n
+avis                 (film_id -> films.id, utilisateur_id -> utilisateurs.id,
+                      note, commentaire, date_avis)
+prets                (id, film_id -> films.id, emprunteur, date_pret,
+                      date_retour_prevue, date_retour, commentaire)
+journal              (id, date_action, utilisateur_id -> utilisateurs.id,
+                      utilisateur_nom, action, cible, details)
 ```
 
 Règles portées par la base :
 
-- `films.support` vaut `physique` ou `numerique` ;
-- `films.note` est comprise entre 0 et 10, `films.annee` entre 1888 et 2100 ;
+- `films.support` vaut `physique` ou `numerique` ; `films.annee` est entre 1888 et 2100 ;
+- `films.affiche_url` commence par `https://` ;
+- `utilisateurs.role` vaut `admin` ou `membre` ; l'adresse e-mail est unique et en minuscules ;
+- `avis.note` est entre 0 et 10 ; un utilisateur a au plus un avis par film ;
 - le nom d'un genre est unique sans tenir compte de la casse ;
 - un film n'a qu'**un seul prêt en cours** (index unique partiel sur `prets`) ;
-- supprimer un film supprime ses prêts et ses associations de genres.
+- les dates de retour ne précèdent pas la date du prêt ;
+- supprimer un film supprime ses avis, ses prêts et ses associations de genres ;
+- supprimer un compte supprime ses avis, conserve ses films et garde son nom dans le journal.
+
+## Comptes PostgreSQL
+
+| Compte | Usage | Droits |
+|---|---|---|
+| `POSTGRES_USER` (`videotheque`) | initialisation, administration, sauvegardes | propriétaire de la base |
+| `videotheque_api` | connexions de l'API | lecture et écriture des lignes uniquement |
+
+Le compte de l'API ne peut ni créer, ni modifier, ni supprimer de table, ni lire
+de fichier du serveur. Sur la table `journal`, il ne peut qu'ajouter et lire des
+lignes : une API compromise ne peut pas effacer ses traces. Ses requêtes sont
+interrompues au bout de 5 secondes.
 
 ## Utilisation
+
+La base se lance normalement avec le reste de l'application, depuis le dépôt de
+l'API. Pour la lancer seule (développement, tests de l'API hors Docker), copier
+`.env.example` en `.env`, y choisir les deux mots de passe, puis :
 
 ```bash
 docker compose up -d --build
@@ -47,11 +76,13 @@ docker compose up -d --build
 docker compose exec db psql -U videotheque -d videotheque -c "SELECT titre, annee FROM films;"
 ```
 
-Compte de démonstration : `demo@videotheque.local` / `videotheque`.
-
 Les scripts de `init/` ne sont joués qu'à la création du volume. Pour repartir
 d'une base neuve :
 
 ```bash
 docker compose down -v
 ```
+
+Les données de démonstration ne contiennent aucun compte utilisable : leurs trois
+auteurs d'avis sont désactivés et n'ont pas de mot de passe. L'administrateur est
+créé par l'API, à partir des variables `ADMIN_EMAIL` et `ADMIN_MOT_DE_PASSE`.
