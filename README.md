@@ -16,7 +16,7 @@ avec un compte à droits restreints.
 | `init/01_schema.sql` | tables, contraintes, index |
 | `init/02_roles.sh` | compte `videotheque_api` à droits restreints, utilisé par l'API |
 | `init/03_demo.sh` | charge les données de démonstration si `DONNEES_DEMO=1` |
-| `demo/donnees_demo.sql` | 60 films avec leurs affiches, 123 avis, 7 prêts ; aucun compte utilisable |
+| `demo/donnees_demo.sql` | 60 films avec leurs liens externes (affiches, articles Wikipédia, 11 bandes-annonces), 123 avis, 7 prêts ; aucun compte utilisable |
 | `docker-compose.yml` | lancement de la base seule |
 
 ## Modèle de données
@@ -28,6 +28,7 @@ tentatives_connexion (id, email, date_tentative)
 genres               (id, nom)
 films                (id, titre, titre_original, annee, realisateur, duree_min,
                       synopsis, support, format, emplacement, affiche_url,
+                      bande_annonce_url, wikipedia_url,
                       ajoute_par -> utilisateurs.id, date_ajout)
 film_genres          (film_id -> films.id, genre_id -> genres.id)       association n-n
 avis                 (film_id -> films.id, utilisateur_id -> utilisateurs.id,
@@ -41,7 +42,8 @@ journal              (id, date_action, utilisateur_id -> utilisateurs.id,
 Règles portées par la base :
 
 - `films.support` vaut `physique` ou `numerique` ; `films.annee` est entre 1888 et 2100 ;
-- `films.affiche_url` commence par `https://` ;
+- les liens externes `films.affiche_url` et `films.bande_annonce_url` commencent par `https://`,
+  `films.wikipedia_url` mène à un article de Wikipédia (`https://….wikipedia.org/…`) ;
 - `utilisateurs.role` vaut `admin` ou `membre` ; l'adresse e-mail est unique et en minuscules ;
 - `avis.note` est entre 0 et 10 ; un utilisateur a au plus un avis par film ;
 - le nom d'un genre est unique sans tenir compte de la casse ;

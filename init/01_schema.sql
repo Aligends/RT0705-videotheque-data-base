@@ -41,20 +41,24 @@ CREATE TABLE genres (
 CREATE UNIQUE INDEX genres_nom_unique ON genres (lower(nom));
 
 CREATE TABLE films (
-    id              INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    titre           VARCHAR(255) NOT NULL,
-    titre_original  VARCHAR(255),
-    annee           SMALLINT     CHECK (annee BETWEEN 1888 AND 2100),
-    realisateur     VARCHAR(255),
-    duree_min       SMALLINT     CHECK (duree_min > 0),
-    synopsis        TEXT,
+    id                 INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    titre              VARCHAR(255) NOT NULL,
+    titre_original     VARCHAR(255),
+    annee              SMALLINT     CHECK (annee BETWEEN 1888 AND 2100),
+    realisateur        VARCHAR(255),
+    duree_min          SMALLINT     CHECK (duree_min > 0),
+    synopsis           TEXT,
     -- Un film est soit sur support physique, soit un fichier numérique.
-    support         VARCHAR(10)  NOT NULL CHECK (support IN ('physique', 'numerique')),
-    format          VARCHAR(30),                    -- DVD, Blu-ray, VHS, MKV, MP4...
-    emplacement     VARCHAR(255),                   -- étagère ou chemin du fichier
-    affiche_url     VARCHAR(500) CHECK (affiche_url LIKE 'https://%'),
-    ajoute_par      INTEGER      REFERENCES utilisateurs (id) ON DELETE SET NULL,
-    date_ajout      TIMESTAMPTZ  NOT NULL DEFAULT now()
+    support            VARCHAR(10)  NOT NULL CHECK (support IN ('physique', 'numerique')),
+    format             VARCHAR(30),                 -- DVD, Blu-ray, VHS, MKV, MP4...
+    emplacement        VARCHAR(255),                -- étagère ou chemin du fichier
+    -- Liens externes : la base ne stocke que les adresses, jamais les images ni
+    -- les vidéos. Le navigateur les charge directement depuis leur site d'origine.
+    affiche_url        VARCHAR(500) CHECK (affiche_url LIKE 'https://%'),
+    bande_annonce_url  VARCHAR(500) CHECK (bande_annonce_url LIKE 'https://%'),
+    wikipedia_url      VARCHAR(500) CHECK (wikipedia_url ~ '^https://[a-z0-9.-]+\.wikipedia\.org/'),
+    ajoute_par         INTEGER      REFERENCES utilisateurs (id) ON DELETE SET NULL,
+    date_ajout         TIMESTAMPTZ  NOT NULL DEFAULT now()
 );
 CREATE INDEX films_titre_idx ON films (lower(titre));
 CREATE INDEX films_annee_idx ON films (annee);
