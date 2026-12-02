@@ -103,6 +103,13 @@ un prêt de démonstration n'est ajouté que pour un film qui n'en a aucun. La t
 `migrations` garde la trace de ce qui a été appliqué. Une base créée avec la
 première démonstration (12 films) passe ainsi à 60 films, avec leurs liens externes.
 
+Pour faire évoluer le schéma : ajouter un fichier numéroté
+`migrations/002_description.sql`, écrit pour pouvoir être rejoué sans erreur
+(`ADD COLUMN IF NOT EXISTS`…), et reporter le même changement dans
+`init/01_schema.sql` pour les nouvelles bases. Une migration ne se défait pas
+automatiquement : faire une sauvegarde avant de mettre à niveau
+(`scripts/sauvegarde.sh` du dépôt de l'API).
+
 Les données de démonstration ne contiennent aucun compte utilisable : leurs six
 membres fictifs sont désactivés et n'ont pas de mot de passe. L'administrateur est
 créé par l'API, à partir des variables `ADMIN_EMAIL` et `ADMIN_MOT_DE_PASSE`.
