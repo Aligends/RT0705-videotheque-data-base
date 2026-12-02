@@ -16,7 +16,7 @@ avec un compte à droits restreints.
 | `init/01_schema.sql` | tables, contraintes, index |
 | `init/02_roles.sh` | compte `videotheque_api` à droits restreints, utilisé par l'API |
 | `init/03_demo.sh` | charge les données de démonstration si `DONNEES_DEMO=1` |
-| `demo/donnees_demo.sql` | 12 films, des avis, des prêts ; aucun compte utilisable |
+| `demo/donnees_demo.sql` | 60 films avec leurs affiches, 123 avis, 7 prêts ; aucun compte utilisable |
 | `docker-compose.yml` | lancement de la base seule |
 
 ## Modèle de données
@@ -83,6 +83,11 @@ d'une base neuve :
 docker compose down -v
 ```
 
-Les données de démonstration ne contiennent aucun compte utilisable : leurs trois
-auteurs d'avis sont désactivés et n'ont pas de mot de passe. L'administrateur est
+Les données de démonstration ne contiennent aucun compte utilisable : leurs six
+membres fictifs sont désactivés et n'ont pas de mot de passe. L'administrateur est
 créé par l'API, à partir des variables `ADMIN_EMAIL` et `ADMIN_MOT_DE_PASSE`.
+
+Les affiches sont des liens vers les images de Wikipédia (`upload.wikimedia.org`) :
+elles appartiennent à leurs ayants droit et ne sont pas copiées dans ce dépôt. Le
+navigateur doit pouvoir joindre ce site pour les afficher ; sinon, le site montre
+l'initiale du titre à la place.
