@@ -27,6 +27,8 @@ GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO videotheque_api;
 
 -- Journal d'audit en ajout seul : une API compromise ne peut pas effacer ses traces.
 REVOKE UPDATE, DELETE ON journal FROM videotheque_api;
+-- Le suivi des migrations ne regarde que le compte propriétaire.
+REVOKE ALL ON migrations FROM videotheque_api;
 
 -- Garde-fous contre les requêtes ou transactions qui s'éternisent.
 ALTER ROLE videotheque_api SET statement_timeout = '5s';

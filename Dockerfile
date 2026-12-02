@@ -8,7 +8,14 @@ FROM postgres:16-alpine
 #   03_demo.sh     données de démonstration si DONNEES_DEMO=1
 COPY init/ /docker-entrypoint-initdb.d/
 COPY demo/ /demo/
-RUN chmod 755 /docker-entrypoint-initdb.d/*.sh
+# Mise à niveau d'une base déjà créée : la commande « migrer » applique les
+# fichiers de /migrations et complète la démonstration (service « migration »).
+COPY migrations/ /migrations/
+COPY scripts/migrer.sh /usr/local/bin/migrer
+RUN chmod 755 /docker-entrypoint-initdb.d/*.sh /usr/local/bin/migrer
 
+# Contrôle en TCP : pendant l'initialisation, le serveur temporaire n'écoute
+# que sur son socket local, la base n'est donc déclarée prête qu'une fois
+# les scripts d'initialisation terminés.
 HEALTHCHECK --interval=5s --timeout=3s --retries=12 \
-    CMD pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB" || exit 1
+    CMD pg_isready -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" || exit 1

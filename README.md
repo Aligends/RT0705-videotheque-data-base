@@ -16,6 +16,8 @@ avec un compte à droits restreints.
 | `init/01_schema.sql` | tables, contraintes, index |
 | `init/02_roles.sh` | compte `videotheque_api` à droits restreints, utilisé par l'API |
 | `init/03_demo.sh` | charge les données de démonstration si `DONNEES_DEMO=1` |
+| `migrations/` | mises à niveau d'une base déjà créée (`001_liens_externes.sql` : bande-annonce et article Wikipédia) |
+| `scripts/migrer.sh` | applique les migrations et complète la démonstration ; installé dans l'image sous le nom `migrer` |
 | `demo/donnees_demo.sql` | 60 films avec leurs liens externes (affiches, articles Wikipédia, 11 bandes-annonces), 123 avis, 7 prêts ; aucun compte utilisable |
 | `docker-compose.yml` | lancement de la base seule |
 
@@ -84,6 +86,22 @@ d'une base neuve :
 ```bash
 docker compose down -v
 ```
+
+## Mettre à niveau une base existante
+
+Une base déjà créée garde ses données quand le code évolue. Avec l'application
+complète, le service `migration` du dépôt de l'API lance la commande `migrer` de
+cette image à chaque démarrage, avant l'API, avec le compte propriétaire :
+
+1. chaque fichier de `migrations/` est appliqué une seule fois, dans l'ordre ;
+2. si `DONNEES_DEMO=1`, les données de démonstration sont rejouées quand leur
+   version change : les films, membres, avis et prêts manquants sont ajoutés.
+
+Rien n'est effacé ni dupliqué. Un film de démonstration est reconnu à son titre
+et à son année ; une valeur déjà remplie, modifiée à la main, n'est pas écrasée ;
+un prêt de démonstration n'est ajouté que pour un film qui n'en a aucun. La table
+`migrations` garde la trace de ce qui a été appliqué. Une base créée avec la
+première démonstration (12 films) passe ainsi à 60 films, avec leurs liens externes.
 
 Les données de démonstration ne contiennent aucun compte utilisable : leurs six
 membres fictifs sont désactivés et n'ont pas de mot de passe. L'administrateur est

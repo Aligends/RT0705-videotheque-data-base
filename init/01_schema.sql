@@ -118,3 +118,12 @@ CREATE TABLE journal (
 );
 CREATE INDEX journal_date_idx ON journal (date_action DESC);
 CREATE INDEX journal_action_idx ON journal (action);
+
+-- ---------------------------------------------------------------------
+-- Mises à jour appliquées à la base (migrations/ et données de
+-- démonstration) : le service « migration » n'applique chacune qu'une fois.
+-- ---------------------------------------------------------------------
+CREATE TABLE migrations (
+    nom           VARCHAR(100) PRIMARY KEY,
+    appliquee_le  TIMESTAMPTZ  NOT NULL DEFAULT now()
+);
