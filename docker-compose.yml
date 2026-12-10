@@ -1,0 +1,50 @@
+# Lancement de la base seule (développement et tests de l'API hors Docker).
+# Pour l'application complète, utiliser le docker-compose.yml du dépôt de l'API.
+#
+# Les mots de passe viennent du fichier .env (voir .env.example) : il n'y a
+# volontairement aucune valeur par défaut.
+services:
+  db:
+    build: .
+    image: rt0705-videotheque-db
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: videotheque
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?Copiez .env.example en .env et choisissez les mots de passe}
+    ports:
+      - "127.0.0.1:27017:27017"    # accessible depuis l'hôte uniquement
+    volumes:
+      - mongo_data:/data/db
+    tmpfs:
+      - /data/configdb
+    security_opt:
+      - no-new-privileges:true
+
+  # Schéma, compte de l'API et démonstration : lancé après la base, puis s'arrête.
+  migration:
+    image: rt0705-videotheque-db
+    pull_policy: never
+    command: ["migrer"]
+    healthcheck:
+      disable: true               # tâche ponctuelle : le contrôle de l'image vise mongod
+    environment:
+      HOTE_BASE: db
+      BASE: ${BASE:-videotheque}
+      MONGO_ROOT_USER: videotheque
+      MONGO_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?Copiez .env.example en .env et choisissez les mots de passe}
+      API_DB_PASSWORD: ${API_DB_PASSWORD:?Copiez .env.example en .env et choisissez les mots de passe}
+      DONNEES_DEMO: ${DONNEES_DEMO:-1}
+    depends_on:
+      db:
+        condition: service_healthy
+    user: mongodb
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /data/db
+      - /data/configdb
+    security_opt:
+      - no-new-privileges:true
+    restart: "no"
+
+volumes:
+  mongo_data:

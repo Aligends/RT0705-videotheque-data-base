@@ -1,0 +1,18 @@
+{
+  "collection": "compteurs",
+  "description": "Dernier identifiant attribué dans chaque collection : les films, comptes, genres, prêts et entrées du journal ont des identifiants entiers (1, 2, 3...), comme dans les URL de l'API.",
+  "droits_api": ["find", "insert", "update"],
+  "validateur": {
+    "$jsonSchema": {
+      "bsonType": "object",
+      "title": "Compteur",
+      "required": ["_id", "seq"],
+      "additionalProperties": false,
+      "properties": {
+        "_id": {"enum": ["utilisateurs", "genres", "films", "prets", "journal"]},
+        "seq": {"bsonType": ["int", "long"], "minimum": 0}
+      }
+    }
+  },
+  "index": []
+}

@@ -1,0 +1,18 @@
+{
+  "collection": "migrations",
+  "description": "Mises à jour appliquées à la base (versions des données de démonstration) : la commande « migrer » n'applique chacune qu'une fois. L'API n'y a aucun accès.",
+  "droits_api": [],
+  "validateur": {
+    "$jsonSchema": {
+      "bsonType": "object",
+      "title": "Mise à jour appliquée",
+      "required": ["_id", "appliquee_le"],
+      "additionalProperties": false,
+      "properties": {
+        "_id": {"bsonType": "string", "minLength": 1, "maxLength": 100},
+        "appliquee_le": {"bsonType": "date"}
+      }
+    }
+  },
+  "index": []
+}

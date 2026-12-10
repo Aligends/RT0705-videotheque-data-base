@@ -1,0 +1,110 @@
+{
+  "collection": "films",
+  "description": "Catalogue. Chaque film est un document qui contient aussi ses avis et l'historique de ses prêts : supprimer un film supprime le tout, en une seule écriture.",
+  "droits_api": ["find", "insert", "update", "remove"],
+  "validateur": {
+    "$jsonSchema": {
+      "bsonType": "object",
+      "title": "Film",
+      "required": ["_id", "titre", "titre_original", "annee", "realisateur", "duree_min", "synopsis",
+                   "support", "format", "emplacement", "affiche_url", "bande_annonce_url",
+                   "wikipedia_url", "genres", "ajoute_par", "date_ajout", "avis", "prets", "recherche"],
+      "additionalProperties": false,
+      "properties": {
+        "_id": {"bsonType": ["int", "long"], "minimum": 1},
+        "titre": {"bsonType": "string", "minLength": 1, "maxLength": 255},
+        "titre_original": {"bsonType": ["string", "null"], "maxLength": 255},
+        "annee": {"bsonType": ["int", "long", "null"], "minimum": 1888, "maximum": 2100},
+        "realisateur": {"bsonType": ["string", "null"], "maxLength": 255},
+        "duree_min": {"bsonType": ["int", "long", "null"], "minimum": 1, "maximum": 32767},
+        "synopsis": {"bsonType": ["string", "null"], "maxLength": 5000},
+        "support": {"enum": ["physique", "numerique"],
+                    "description": "un film est soit sur support physique, soit un fichier numérique"},
+        "format": {"bsonType": ["string", "null"], "maxLength": 30,
+                   "description": "DVD, Blu-ray, VHS, MKV, MP4..."},
+        "emplacement": {"bsonType": ["string", "null"], "maxLength": 255,
+                        "description": "étagère ou chemin du fichier"},
+        "affiche_url": {"bsonType": ["string", "null"], "maxLength": 500, "pattern": "^https://",
+                        "description": "lien externe : la base ne stocke que l'adresse, jamais l'image"},
+        "bande_annonce_url": {"bsonType": ["string", "null"], "maxLength": 500, "pattern": "^https://"},
+        "wikipedia_url": {"bsonType": ["string", "null"], "maxLength": 500,
+                          "pattern": "^https://[a-z0-9.-]+\\.wikipedia\\.org/"},
+        "genres": {
+          "bsonType": "array", "maxItems": 10, "uniqueItems": true,
+          "description": "noms des genres, tels qu'ils sont écrits dans la collection genres",
+          "items": {"bsonType": "string", "minLength": 1, "maxLength": 50}
+        },
+        "ajoute_par": {"bsonType": ["int", "long", "null"],
+                       "description": "identifiant du compte qui a ajouté le film ; null si le compte a été supprimé"},
+        "date_ajout": {"bsonType": "date"},
+        "avis": {
+          "bsonType": "array",
+          "description": "un avis signifie « j'ai vu ce film » ; la note et le commentaire sont facultatifs",
+          "items": {
+            "bsonType": "object",
+            "required": ["utilisateur_id", "note", "commentaire", "date_avis"],
+            "additionalProperties": false,
+            "properties": {
+              "utilisateur_id": {"bsonType": ["int", "long"], "minimum": 1},
+              "note": {"bsonType": ["int", "long", "null"], "minimum": 0, "maximum": 10},
+              "commentaire": {"bsonType": ["string", "null"], "maxLength": 2000},
+              "date_avis": {"bsonType": "date"}
+            }
+          }
+        },
+        "prets": {
+          "bsonType": "array",
+          "description": "historique des prêts ; date_retour vaut null tant que le film n'est pas rendu",
+          "items": {
+            "bsonType": "object",
+            "required": ["_id", "emprunteur", "date_pret", "date_retour_prevue", "date_retour", "commentaire"],
+            "additionalProperties": false,
+            "properties": {
+              "_id": {"bsonType": ["int", "long"], "minimum": 1},
+              "emprunteur": {"bsonType": "string", "minLength": 1, "maxLength": 100},
+              "date_pret": {"bsonType": "date"},
+              "date_retour_prevue": {"bsonType": ["date", "null"]},
+              "date_retour": {"bsonType": ["date", "null"]},
+              "commentaire": {"bsonType": ["string", "null"], "maxLength": 500}
+            }
+          }
+        },
+        "recherche": {
+          "bsonType": "array", "maxItems": 3,
+          "description": "titre, titre original et réalisateur en minuscules et sans accents, pour la recherche",
+          "items": {"bsonType": "string"}
+        }
+      }
+    },
+    "$expr": {
+      "$and": [
+        {"$eq": [{"$size": {"$ifNull": ["$avis", []]}},
+                 {"$size": {"$setUnion": [{"$ifNull": ["$avis.utilisateur_id", []]}, []]}}]},
+        {"$lte": [{"$size": {"$filter": {"input": {"$ifNull": ["$prets", []]},
+                                         "cond": {"$eq": ["$$this.date_retour", null]}}}}, 1]},
+        {"$allElementsTrue": [{"$map": {
+          "input": {"$ifNull": ["$prets", []]}, "as": "p",
+          "in": {"$and": [
+            {"$or": [{"$eq": ["$$p.date_retour_prevue", null]},
+                     {"$gte": ["$$p.date_retour_prevue", "$$p.date_pret"]}]},
+            {"$or": [{"$eq": ["$$p.date_retour", null]},
+                     {"$gte": ["$$p.date_retour", "$$p.date_pret"]}]}
+          ]}
+        }}]}
+      ]
+    }
+  },
+  "regles": [
+    "un utilisateur a au plus un avis par film",
+    "un film a au plus un prêt en cours",
+    "les dates de retour d'un prêt ne précèdent pas la date du prêt"
+  ],
+  "index": [
+    {"cle": {"titre": 1}, "options": {"name": "titre", "collation": {"locale": "fr", "strength": 2}}},
+    {"cle": {"annee": 1}, "options": {"name": "annee"}},
+    {"cle": {"genres": 1}, "options": {"name": "genres", "collation": {"locale": "fr", "strength": 2}}},
+    {"cle": {"ajoute_par": 1}, "options": {"name": "ajoute_par"}},
+    {"cle": {"avis.utilisateur_id": 1}, "options": {"name": "avis_utilisateur"}},
+    {"cle": {"prets._id": 1}, "options": {"name": "pret"}}
+  ]
+}

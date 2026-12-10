@@ -1,0 +1,26 @@
+{
+  "collection": "journal",
+  "description": "Journal d'audit : qui a fait quoi, et quand. L'API peut y ajouter et y lire des entrées, jamais les modifier ni les supprimer : une API compromise ne peut pas effacer ses traces.",
+  "droits_api": ["find", "insert"],
+  "validateur": {
+    "$jsonSchema": {
+      "bsonType": "object",
+      "title": "Entrée du journal",
+      "required": ["_id", "date_action", "utilisateur_id", "utilisateur_nom", "action", "cible", "details"],
+      "additionalProperties": false,
+      "properties": {
+        "_id": {"bsonType": ["int", "long"], "minimum": 1},
+        "date_action": {"bsonType": "date"},
+        "utilisateur_id": {"bsonType": ["int", "long", "null"]},
+        "utilisateur_nom": {"bsonType": ["string", "null"], "maxLength": 100,
+                            "description": "conservé si le compte est supprimé"},
+        "action": {"bsonType": "string", "minLength": 1, "maxLength": 40},
+        "cible": {"bsonType": ["string", "null"], "maxLength": 300},
+        "details": {"bsonType": ["string", "null"], "maxLength": 1000}
+      }
+    }
+  },
+  "index": [
+    {"cle": {"action": 1, "_id": -1}, "options": {"name": "action"}}
+  ]
+}

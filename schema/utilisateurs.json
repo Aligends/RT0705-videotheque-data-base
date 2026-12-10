@@ -1,0 +1,31 @@
+{
+  "collection": "utilisateurs",
+  "description": "Comptes du site. Le mot de passe n'est stocké que sous forme d'empreinte.",
+  "droits_api": ["find", "insert", "update", "remove"],
+  "validateur": {
+    "$jsonSchema": {
+      "bsonType": "object",
+      "title": "Compte",
+      "required": ["_id", "nom", "email", "mot_de_passe", "role", "actif", "version_jeton",
+                   "derniere_connexion", "date_creation"],
+      "additionalProperties": false,
+      "properties": {
+        "_id": {"bsonType": ["int", "long"], "minimum": 1},
+        "nom": {"bsonType": "string", "minLength": 1, "maxLength": 100},
+        "email": {"bsonType": "string", "maxLength": 255, "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"},
+        "mot_de_passe": {"bsonType": "string", "minLength": 1,
+                         "description": "empreinte (scrypt), jamais le mot de passe en clair"},
+        "role": {"enum": ["admin", "membre"]},
+        "actif": {"bsonType": "bool", "description": "faux : en attente de validation ou désactivé"},
+        "version_jeton": {"bsonType": ["int", "long"], "minimum": 0,
+                          "description": "augmentée pour révoquer tous les jetons du compte"},
+        "derniere_connexion": {"bsonType": ["date", "null"]},
+        "date_creation": {"bsonType": "date"}
+      }
+    },
+    "$expr": {"$eq": ["$email", {"$toLower": "$email"}]}
+  },
+  "index": [
+    {"cle": {"email": 1}, "options": {"name": "email_unique", "unique": true}}
+  ]
+}

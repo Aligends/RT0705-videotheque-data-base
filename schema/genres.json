@@ -1,0 +1,21 @@
+{
+  "collection": "genres",
+  "description": "Genres de films. Le nom est unique sans tenir compte de la casse : « Drame » et « drame » sont le même genre.",
+  "droits_api": ["find", "insert", "remove"],
+  "validateur": {
+    "$jsonSchema": {
+      "bsonType": "object",
+      "title": "Genre",
+      "required": ["_id", "nom"],
+      "additionalProperties": false,
+      "properties": {
+        "_id": {"bsonType": ["int", "long"], "minimum": 1},
+        "nom": {"bsonType": "string", "minLength": 1, "maxLength": 50}
+      }
+    }
+  },
+  "index": [
+    {"cle": {"nom": 1},
+     "options": {"name": "nom_unique", "unique": true, "collation": {"locale": "fr", "strength": 2}}}
+  ]
+}

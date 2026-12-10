@@ -1,0 +1,22 @@
+{
+  "collection": "tentatives_connexion",
+  "description": "Échecs de connexion récents, par adresse saisie (que le compte existe ou non) : verrouillage temporaire contre les essais de mots de passe. MongoDB efface seul les entrées de plus de 24 heures.",
+  "droits_api": ["find", "insert", "remove"],
+  "validateur": {
+    "$jsonSchema": {
+      "bsonType": "object",
+      "title": "Échec de connexion",
+      "required": ["_id", "email", "date_tentative"],
+      "additionalProperties": false,
+      "properties": {
+        "_id": {"bsonType": "objectId"},
+        "email": {"bsonType": "string", "maxLength": 255},
+        "date_tentative": {"bsonType": "date"}
+      }
+    }
+  },
+  "index": [
+    {"cle": {"email": 1, "date_tentative": 1}, "options": {"name": "email_date"}},
+    {"cle": {"date_tentative": 1}, "options": {"name": "expiration_24h", "expireAfterSeconds": 86400}}
+  ]
+}
